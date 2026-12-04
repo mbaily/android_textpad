@@ -1011,4 +1011,42 @@ public class EditorInstrumentedTest {
             });
         }
     }
+
+    private android.widget.ListView findListView(View view) {
+        if (view instanceof android.widget.ListView list) return list;
+        if (view instanceof ViewGroup group) for (int i = 0; i < group.getChildCount(); i++) {
+            android.widget.ListView found = findListView(group.getChildAt(i)); if (found != null) return found;
+        }
+        return null;
+    }
+
+    @Test public void aboutMenuItemShowsInstalledVersion() throws Exception {
+        var info = app.getPackageManager().getPackageInfo(app.getPackageName(), android.content.pm.PackageManager.PackageInfoFlags.of(0));
+        String expected = "Version " + info.versionName + " (" + info.getLongVersionCode() + ")\n" + app.getPackageName();
+        try (var scenario = launch(null)) {
+            scenario.onActivity(activity -> button(activity.getWindow().getDecorView(), "More options").performClick());
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+                var windows = WindowInspector.getGlobalWindowViews();
+                android.widget.ListView list = findListView(windows.get(windows.size() - 1));
+                assertNotNull(list);
+                int index = -1;
+                for (int i = 0; i < list.getAdapter().getCount(); i++) {
+                    Object item = list.getAdapter().getItem(i);
+                    if (item instanceof android.view.MenuItem menuItem && "About…".contentEquals(menuItem.getTitle())) {
+                        index = i; break;
+                    }
+                }
+                assertTrue("About menu item not found", index >= 0);
+                list.performItemClick(null, index, list.getAdapter().getItemId(index));
+            });
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+                var windows = WindowInspector.getGlobalWindowViews();
+                View dialog = windows.get(windows.size() - 1);
+                assertEquals(expected, ((android.widget.TextView) dialog.findViewById(android.R.id.message)).getText().toString());
+                dialog.findViewById(android.R.id.button1).performClick();
+            });
+        }
+    }
 }

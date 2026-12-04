@@ -3,6 +3,8 @@ package org.hopto.git23069.textpad;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -783,7 +785,7 @@ public final class MainActivity extends Activity implements TextpadApplication.L
 
     private void showMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
-        String[] actions = {"New document", "Open file…", "Recent files…", "Hashtags & Tag groups…", "Save", "Save As…", "Save to existing file…", "Move / rename…", "Duplicate tab", "Word wrap", "Line numbers", "Encoding…", "Reload from file…", "Backups…", "Settings…", "Document details…", "Sync…", "Open with encoding…", "Exit", "Files and folders…"};
+        String[] actions = {"New document", "Open file…", "Recent files…", "Hashtags & Tag groups…", "Save", "Save As…", "Save to existing file…", "Move / rename…", "Duplicate tab", "Word wrap", "Line numbers", "Encoding…", "Reload from file…", "Backups…", "Settings…", "Document details…", "Sync…", "Open with encoding…", "Exit", "Files and folders…", "About…"};
         for (int i = 0; i < actions.length; i++) menu.getMenu().add(0, i, i, actions[i]);
         menu.getMenu().findItem(9).setCheckable(true).setChecked(app.settings.wrap());
         menu.getMenu().findItem(10).setCheckable(true).setChecked(app.settings.lineNumbers());
@@ -809,6 +811,7 @@ public final class MainActivity extends Activity implements TextpadApplication.L
                                 (d, which) -> openPicker(TextCodec.Encoding.values()[which])).setNegativeButton("Cancel", null).show();
                 case 18 -> exitApp();
                 case 19 -> showFiles();
+                case 20 -> showAbout();
             }
             return true;
         }); menu.show();
@@ -1291,6 +1294,18 @@ public final class MainActivity extends Activity implements TextpadApplication.L
                 + doc.buffer.encoding().label + (doc.buffer.bom() ? " with BOM" : " without BOM") + " · " + doc.buffer.endingLabel()
                 + "\n" + (doc.writable ? "Writable" : "Read only") + (doc.syncEnabled ? "\nSync enabled · " + doc.syncId : "\nSync disabled");
         new AlertDialog.Builder(this).setTitle(doc.name).setMessage(message).setPositiveButton("Close", null).show();
+    }
+
+    private void showAbout() {
+        String version = "Unknown";
+        try {
+            PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), PackageManager.PackageInfoFlags.of(0));
+            String name = info.versionName == null || info.versionName.isEmpty() ? "Unknown" : info.versionName;
+            version = name + " (" + info.getLongVersionCode() + ")";
+        } catch (PackageManager.NameNotFoundException ignored) { }
+        new AlertDialog.Builder(this).setTitle("About Textpad")
+                .setMessage("Version " + version + "\n" + getPackageName())
+                .setPositiveButton("Close", null).show();
     }
 
     private void showSettings() {
